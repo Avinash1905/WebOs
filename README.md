@@ -17,14 +17,20 @@ Central runtime and core service orchestration engine for **WebOS** (Member 2 �
 
 ```text
 core/
-└── kernel/
-    ├── Kernel.ts
-    ├── KernelConfig.ts
-    ├── KernelState.ts
-    ├── ServiceRegistry.ts
-    ├── Service.ts
-    ├── ServiceDependency.ts
-    ├── KernelError.ts
+├── kernel/
+│   ├── Kernel.ts
+│   ├── KernelConfig.ts
+│   ├── KernelState.ts
+│   ├── ServiceRegistry.ts
+│   ├── Service.ts
+│   ├── ServiceDependency.ts
+│   ├── KernelError.ts
+│   ├── types.ts
+│   └── index.ts
+└── github/
+    ├── GitHubPrClient.ts
+    ├── remoteParser.ts
+    ├── tokenLoader.ts
     ├── types.ts
     └── index.ts
 ```
@@ -44,6 +50,18 @@ npm run typecheck
 # Build
 npm run build
 ```
+
+## GitHub PR Analytics Client
+
+`core/github/` provides a modular TypeScript client (`GitHubPrClient`) and [verify_remote.py](verify_remote.py) for repository pull-request analytics:
+
+- **Dynamic Remote Parsing**: `parseGitHubRemoteUrl` and `resolveRepoFromGitConfig` extract `owner` and `repo` from HTTPS, SSH (`git@github.com:owner/repo.git`, `ssh://`), or `owner/repo` slugs.
+- **Secure Token Loading**: `loadGitHubToken` checks `GITHUB_TOKEN`, then `GH_TOKEN` (with optional `gh auth token` fallback) without logging or exposing credentials.
+- **Full Pagination & Classification**: Traverses all pages via `Link` `rel="next"` headers (`per_page=100`, `state=all`) and classifies `open`, `merged` (`merged_at !== null`), and `closed_unmerged` PRs.
+
+## Continuous Integration
+
+[ci.yml](.github/workflows/ci.yml) runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on pushes and pull requests to `main`.
 
 ## Synthetic Scale Fixtures & Repository Benchmarking
 
