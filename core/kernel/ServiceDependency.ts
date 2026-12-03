@@ -70,9 +70,10 @@ export class ServiceDependencyResolver {
     }
 
     const orderedNames: string[] = [];
+    let head = 0;
 
-    while (queue.length > 0) {
-      const current = queue.shift()!;
+    while (head < queue.length) {
+      const current = queue[head++]!;
       orderedNames.push(current);
 
       const dependents = dependentsMap.get(current) ?? [];

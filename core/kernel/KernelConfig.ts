@@ -58,8 +58,15 @@ export const DEFAULT_KERNEL_CONFIG: Required<Omit<KernelConfig, 'logger'>> & { l
  * @returns Fully resolved Kernel configuration.
  */
 export function resolveKernelConfig(userConfig?: KernelConfig): Required<Omit<KernelConfig, 'logger'>> & { logger?: KernelLogger } {
+  const serviceTimeoutMs = userConfig?.serviceTimeoutMs ?? DEFAULT_KERNEL_CONFIG.serviceTimeoutMs;
+  if (!Number.isFinite(serviceTimeoutMs) || serviceTimeoutMs < 0) {
+    throw new RangeError(
+      `Invalid serviceTimeoutMs (${String(serviceTimeoutMs)}): expected a finite non-negative number.`
+    );
+  }
+
   return {
-    serviceTimeoutMs: userConfig?.serviceTimeoutMs ?? DEFAULT_KERNEL_CONFIG.serviceTimeoutMs,
+    serviceTimeoutMs,
     autoInitializeOnStart: userConfig?.autoInitializeOnStart ?? DEFAULT_KERNEL_CONFIG.autoInitializeOnStart,
     allowHotRegistration: userConfig?.allowHotRegistration ?? DEFAULT_KERNEL_CONFIG.allowHotRegistration,
     logger: userConfig?.logger,
