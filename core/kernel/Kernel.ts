@@ -25,6 +25,7 @@ import type {
   KernelEventType,
   KernelStateSnapshot,
   KernelStatus,
+  ServiceInfo,
 } from './types.js';
 
 /**
@@ -116,6 +117,20 @@ export class Kernel {
    */
   public getServices(): SystemService[] {
     return this._registry.list();
+  }
+
+  /**
+   * Checks whether a service with the given name is registered.
+   */
+  public hasService(name: string): boolean {
+    return this._registry.has(name);
+  }
+
+  /**
+   * Returns read-only descriptor metadata for all registered services.
+   */
+  public getServiceInfos(): ServiceInfo[] {
+    return this._registry.getServiceInfos();
   }
 
   /**
@@ -311,13 +326,29 @@ export class Kernel {
    * 3. Starts services again in dependency order
    */
   public async restart(): Promise<void> {
+    const currentStatus = this._state.status;
+    if (
+      currentStatus === 'INITIALIZING' ||
+      currentStatus === 'STARTING' ||
+      currentStatus === 'STOPPING'
+    ) {
+      throw new InvalidKernelStateError(currentStatus, 'restart');
+    }
+
     if (this.isRunning()) {
       await this.stop();
     }
 
-    // Reset services if they provide reset logic
-    const services = this._registry.list();
-    for (const service of services) {
+    // Reset services in reverse dependency order when valid, falling back to registration order
+    const registered = this._registry.list();
+    let resetOrder: SystemService[];
+    try {
+      resetOrder = ServiceDependencyResolver.resolveShutdownOrder(registered);
+    } catch {
+      resetOrder = [...registered].reverse();
+    }
+
+    for (const service of resetOrder) {
       if (typeof service.reset === 'function') {
         try {
           await service.reset();
